@@ -68,8 +68,13 @@ Respond with ONLY valid JSON, no markdown fences, no other text. Schema:
     try {
       parsed = JSON.parse(raw);
     } catch (e) {
+      console.log('PARSE_FAILURE', JSON.stringify({ question, rawFallback: raw }));
       return res.status(200).json({ claims: null, rawFallback: raw || JSON.stringify(data).slice(0, 2000) });
     }
+
+    // Logged so you can pull results straight from Vercel's function logs
+    // instead of copy-pasting from the UI. Search logs for "CLAIM_LOG".
+    console.log('CLAIM_LOG', JSON.stringify({ question, claims: parsed.claims }));
 
     return res.status(200).json(parsed);
   } catch (err) {
