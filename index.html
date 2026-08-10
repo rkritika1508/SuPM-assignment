@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Claim Confidence — Product Demo</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #f7f7f8;
+    color: #1a1a1a;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    background: white;
+    border-bottom: 1px solid #e5e5e5;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand .logo {
+    width: 28px; height: 28px; border-radius: 8px;
+    background: #1a1a1a; color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700;
+  }
+  .brand .name { font-weight: 600; font-size: 15px; }
+  .brand .badge {
+    font-size: 10px; color: #888; background: #f0f0f0;
+    padding: 2px 6px; border-radius: 10px; margin-left: 4px;
+  }
+
+  .toggle-wrap { display: flex; align-items: center; gap: 10px; }
+  .toggle-label { font-size: 13px; color: #444; }
+  .toggle-label .sub { display: block; font-size: 11px; color: #999; }
+  .switch {
+    position: relative; width: 42px; height: 24px;
+    background: #ccc; border-radius: 12px; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .switch.on { background: #2e7d32; }
+  .switch .knob {
+    position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: white; transition: left 0.2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+  }
+  .switch.on .knob { left: 20px; }
+
+  #chat { flex: 1; overflow-y: auto; padding: 24px 0; }
+  .msg-row { max-width: 700px; margin: 0 auto 20px; padding: 0 20px; }
+  .msg-row.user { display: flex; justify-content: flex-end; }
+  .bubble-user {
+    background: #1a1a1a; color: white;
+    padding: 10px 14px; border-radius: 14px 14px 2px 14px;
+    max-width: 80%; font-size: 15px;
+  }
+  .bubble-assistant {
+    background: white; border: 1px solid #e5e5e5;
+    padding: 14px 16px; border-radius: 14px 14px 14px 2px;
+    font-size: 15px; line-height: 1.8; max-width: 100%;
+  }
+  .legend-inline {
+    display: flex; gap: 14px; font-size: 11px; color: #888;
+    margin: 8px 20px 0; max-width: 700px; margin-left: auto; margin-right: auto;
+    flex-wrap: wrap;
+  }
+  .legend-inline span { display: inline-flex; align-items: center; gap: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+  .dot.verified { background: #2e7d32; }
+  .dot.fetched_unconfirmed { background: #f9a825; }
+  .dot.unverified { background: #9e9e9e; }
+
+  .claim { padding: 1px 3px; border-radius: 3px; cursor: pointer; transition: filter 0.1s; }
+  .claim.verified { background: #e8f5e9; border-bottom: 2px solid #2e7d32; }
+  .claim.fetched_unconfirmed { background: #fff8e1; border-bottom: 2px solid #f9a825; }
+  .claim.unverified { background: #f0f0f0; border-bottom: 2px solid #9e9e9e; }
+  .claim:hover { filter: brightness(0.94); }
+  .detail {
+    display: none; margin: 6px auto; padding: 8px 10px;
+    background: #fafafa; border-left: 3px solid #ccc;
+    font-size: 12.5px; color: #444; border-radius: 0 4px 4px 0;
+    max-width: 700px;
+  }
+  .detail.open { display: block; }
+  .detail a { color: #1a5fb4; }
+
+  .thinking { color: #999; font-style: italic; font-size: 14px; }
+
+  #input-wrap { padding: 16px 20px 24px; background: #f7f7f8; }
+  .input-inner {
+    max-width: 700px; margin: 0 auto; display: flex; gap: 8px;
+    background: white; border: 1px solid #ddd; border-radius: 14px;
+    padding: 6px 6px 6px 16px;
+  }
+  #question {
+    flex: 1; border: none; outline: none; font-size: 15px;
+    padding: 10px 0; background: transparent;
+  }
+  #askBtn {
+    background: #1a1a1a; color: white; border: none;
+    border-radius: 10px; padding: 0 18px; font-size: 14px; cursor: pointer;
+  }
+  #askBtn:disabled { background: #bbb; cursor: default; }
+  .hint { text-align: center; font-size: 11px; color: #aaa; margin-top: 8px; }
+  .empty-state { max-width: 700px; margin: 60px auto; text-align: center; color: #999; padding: 0 20px; }
+  .empty-state h2 { font-size: 16px; color: #555; margin-bottom: 6px; }
+  .empty-state p { font-size: 13px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="logo">AI</div>
+    <div class="name">Assistant</div>
+    <div class="badge">prototype</div>
+  </div>
+  <div class="toggle-wrap">
+    <div class="toggle-label">
+      Claim Confidence
+      <span class="sub">show which claims were actually verified</span>
+    </div>
+    <div class="switch on" id="toggleSwitch" onclick="toggleFeature()">
+      <div class="knob"></div>
+    </div>
+  </div>
+</header>
+
+<div id="chat">
+  <div class="empty-state" id="emptyState">
+    <h2>Toggle "Claim Confidence" above, then ask a factual question</h2>
+    <p>Try: "What's the current price of the iPhone 16 Pro?" or "What did OpenAI announce recently?"<br/>
+    ON: each claim is labeled by whether it was actually checked against a live source.<br/>
+    OFF: the same answer the way products present it today — no distinction between verified and unverified claims.</p>
+  </div>
+</div>
+
+<div id="input-wrap">
+  <div class="input-inner">
+    <input type="text" id="question" placeholder="Ask something factual..." />
+    <button id="askBtn" onclick="ask()">Send</button>
+  </div>
+  <div class="hint">Working demo — calls a real LLM with live web search via a secure server-side endpoint.</div>
+</div>
+
+<script>
+let featureOn = true;
+let lastClaims = null;
+
+function toggleFeature() {
+  featureOn = !featureOn;
+  document.getElementById('toggleSwitch').classList.toggle('on', featureOn);
+  if (lastClaims) renderLastAssistantMessage(lastClaims);
+}
+
+async function ask() {
+  const q = document.getElementById('question').value.trim();
+  if (!q) return;
+  document.getElementById('emptyState').style.display = 'none';
+  document.getElementById('question').value = '';
+
+  const chat = document.getElementById('chat');
+
+  const userRow = document.createElement('div');
+  userRow.className = 'msg-row user';
+  userRow.innerHTML = `<div class="bubble-user">${escapeHtml(q)}</div>`;
+  chat.appendChild(userRow);
+
+  const assistantRow = document.createElement('div');
+  assistantRow.className = 'msg-row';
+  assistantRow.innerHTML = `<div class="bubble-assistant thinking" id="thinkingMsg">Thinking + checking sources...</div>`;
+  chat.appendChild(assistantRow);
+  chat.scrollTop = chat.scrollHeight;
+
+  const btn = document.getElementById('askBtn');
+  btn.disabled = true;
+
+  try {
+    const response = await fetch('/api/ask', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q })
+    });
+    const data = await response.json();
+
+    if (!response.ok) {
+      assistantRow.innerHTML = `<div class="bubble-assistant">Error: ${escapeHtml(data.error || 'unknown error')}</div>`;
+      btn.disabled = false;
+      return;
+    }
+
+    if (!data.claims) {
+      assistantRow.innerHTML = `<div class="bubble-assistant">${escapeHtml(data.rawFallback || 'Could not parse response.')}</div>`;
+      btn.disabled = false;
+      return;
+    }
+
+    lastClaims = data.claims;
+    renderLastAssistantMessage(lastClaims, assistantRow);
+  } catch (err) {
+    assistantRow.innerHTML = `<div class="bubble-assistant">Error: ${escapeHtml(String(err))}</div>`;
+  }
+  btn.disabled = false;
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function renderLastAssistantMessage(claims, rowEl) {
+  const row = rowEl || document.querySelector('.msg-row:last-child');
+  let html = `<div class="bubble-assistant" id="answerBubble">`;
+  claims.forEach((c, i) => {
+    if (featureOn) {
+      html += `<span class="claim ${c.status}" onclick="toggleDetail(${i})">${escapeHtml(c.text)}</span> `;
+    } else {
+      html += `${escapeHtml(c.text)} `;
+    }
+  });
+  html += `</div>`;
+
+  if (featureOn) {
+    html += `<div class="legend-inline">
+      <span><span class="dot verified"></span> Verified</span>
+      <span><span class="dot fetched_unconfirmed"></span> Fetched, unconfirmed</span>
+      <span><span class="dot unverified"></span> From memory</span>
+    </div>`;
+  }
+
+  row.innerHTML = html;
+
+  claims.forEach((c, i) => {
+    if (!featureOn) return;
+    const detail = document.createElement('div');
+    detail.className = 'detail';
+    detail.id = `detail-${i}`;
+    detail.innerHTML = `
+      <strong>${labelFor(c.status)}</strong><br/>
+      ${c.note ? escapeHtml(c.note) + "<br/>" : ""}
+      ${c.source_title ? "Source: " + escapeHtml(c.source_title) + "<br/>" : ""}
+      ${c.source_url ? `<a href="${escapeHtml(c.source_url)}" target="_blank">${escapeHtml(c.source_url)}</a>` : ""}
+    `;
+    row.parentElement.insertBefore(detail, row.nextSibling.nextSibling || null);
+    row.parentElement.appendChild(detail);
+  });
+}
+
+function toggleDetail(i) {
+  const el = document.getElementById(`detail-${i}`);
+  if (el) el.classList.toggle('open');
+}
+
+function labelFor(status) {
+  if (status === 'verified') return "✅ Verified — live source directly supports this";
+  if (status === 'fetched_unconfirmed') return "⚠️ Fetched, unconfirmed — source found but doesn't precisely confirm this";
+  return "◽ From memory — no live check performed";
+}
+
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+document.getElementById('question').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') ask();
+});
+</script>
+
+</body>
+</html>
