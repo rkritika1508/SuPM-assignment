@@ -243,8 +243,7 @@ function renderLastAssistantMessage(claims, rowEl) {
       ${c.source_title ? "Source: " + escapeHtml(c.source_title) + "<br/>" : ""}
       ${c.source_url ? `<a href="${escapeHtml(c.source_url)}" target="_blank">${escapeHtml(c.source_url)}</a>` : ""}
     `;
-    row.parentElement.insertBefore(detail, row.nextSibling.nextSibling || null);
-    row.parentElement.appendChild(detail);
+    row.appendChild(detail);
   });
 }
 
